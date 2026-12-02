@@ -256,13 +256,62 @@ function ponerEstado(){
   else { estadoEl.textContent = "● Micrófono apagado"; estadoEl.className = "pausa"; }
   document.getElementById("btnEscuchar").textContent = escuchando ? "⏸ Pausar" : "🎙 Escuchar";
 }
+/* «escuchando» es la INTENCIÓN del usuario: se prende UNA SOLA VEZ y no
+   se apaga al mover la pantalla, cambiar de fullscreen ni entrar a
+   pantalla dividida. El botón queda en estado «escuchando» mientras la
+   intención esté encendida. NADA en esta página apaga el reconocimiento
+   al cambiar fullscreen, visibilidad, tamaño o pantalla dividida: solo el
+   usuario lo apaga con el botón, o un error de permiso. «reconociendo»
+   dice si hay una instancia activa en este momento. Si el propio Chrome
+   detiene el reconocimiento (por ejemplo, al ocultar la página del todo),
+   onend lo vuelve a prender solo tras una pausa corta y visibilitychange
+   lo retoma al volver a verse: el auto-reinicio es solo red de seguridad.
+   Los errores de permiso (not-allowed y service-not-allowed) NO se
+   reintentan: se apaga y se avisa. */
+var reconociendo = false;
+var temporizadorReinicio = null;
+var intentosArranque = 0;
+function programarReinicio(){
+  if(temporizadorReinicio) return;
+  temporizadorReinicio = setTimeout(function(){
+    temporizadorReinicio = null;
+    if(!escuchando || reconociendo) return;
+    if(document.hidden) return; /* visibilitychange lo retomará al volver */
+    arrancarReconocimiento();
+  }, 400);
+}
+function cancelarReinicio(){
+  if(temporizadorReinicio){ clearTimeout(temporizadorReinicio); temporizadorReinicio = null; }
+}
 function arrancarReconocimiento(){
-  if(!SR){ alert("Este navegador no tiene reconocimiento de voz. Ábrelo en Chrome."); return; }
-  reconocimiento = new SR();
-  reconocimiento.lang = "es-MX";
-  reconocimiento.continuous = true;
-  reconocimiento.interimResults = true;
-  reconocimiento.onresult = function(ev){
+  if(!SR){ alert("Este navegador no tiene reconocimiento de voz. Ábrelo en Chrome."); escuchando = false; ponerEstado(); return; }
+  if(document.hidden) return; /* visibilitychange lo retomará al volver */
+  cancelarReinicio();
+  intentosArranque++;
+  /* Racha de intentos fallidos seguidos sin que el reconocimiento llegue a
+     arrancar (sin onstart ni onresult): si llega a 8 seguidos se apaga para
+     no girar en bucle. La racha se reinicia con cualquier éxito, al volver
+     a verse la página y al abrir o cerrar el visor, para que los fallos de
+     una transición (pantalla dividida, fullscreen) nunca apaguen el botón. */
+  if(intentosArranque > 8){
+    intentosArranque = 0;
+    escuchando = false; reconociendo = false; ponerEstado();
+    alert("No se pudo encender el micrófono. Toca Escuchar para intentarlo de nuevo.");
+    return;
+  }
+  var rec = new SR();
+  reconocimiento = rec;
+  rec.lang = "es-MX";
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.onstart = function(){
+    if(rec !== reconocimiento) return;
+    reconociendo = true;
+    intentosArranque = 0;
+  };
+  rec.onresult = function(ev){
+    if(rec !== reconocimiento) return;
+    intentosArranque = 0;
     for(var i = ev.resultIndex; i < ev.results.length; i++){
       var res = ev.results[i];
       if(!res.isFinal) continue;
@@ -284,16 +333,39 @@ function arrancarReconocimiento(){
       }
     }
   };
-  reconocimiento.onend = function(){ if(escuchando){ try{ reconocimiento.start(); }catch(e){} } };
-  reconocimiento.onerror = function(ev){ if(ev.error === "not-allowed"){ escuchando = false; ponerEstado(); alert("Permite el micrófono para escuchar."); } };
-  try{ reconocimiento.start(); }catch(e){}
+  rec.onend = function(){
+    if(rec !== reconocimiento) return;
+    reconociendo = false;
+    if(escuchando) programarReinicio();
+  };
+  rec.onerror = function(ev){
+    if(rec !== reconocimiento) return;
+    if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+      cancelarReinicio();
+      escuchando = false; reconociendo = false; ponerEstado();
+      alert("Permite el micrófono para escuchar.");
+    }
+    /* «aborted» es el apagado manual (stop); los demás errores
+       (no-speech, network, audio-capture) se recuperan solos en onend. */
+  };
+  try{ rec.start(); }catch(e){ programarReinicio(); }
 }
 function cambiarEscucha(){
   escuchando = !escuchando;
-  if(escuchando){ arrancarReconocimiento(); }
-  else if(reconocimiento){ try{ reconocimiento.stop(); }catch(e){} }
+  if(escuchando){ intentosArranque = 0; arrancarReconocimiento(); }
+  else {
+    cancelarReinicio();
+    if(reconocimiento){ try{ reconocimiento.stop(); }catch(e){} }
+  }
   ponerEstado();
 }
+/* Al volver a verse la página (pantalla dividida, volver de otra app),
+   se vuelve a prender solo si estaba encendido y no está corriendo. */
+document.addEventListener("visibilitychange", function(){
+  if(document.hidden) return;
+  intentosArranque = 0; /* cambio de visibilidad = racha nueva */
+  if(escuchando && !reconociendo) programarReinicio();
+});
 document.getElementById("btnEscuchar").addEventListener("click", cambiarEscucha);
 document.getElementById("btnEmpezar").addEventListener("click", function(){
   document.getElementById("inicio").style.display = "none";
@@ -310,10 +382,17 @@ document.getElementById("btnPantalla").addEventListener("click", function(){
 /* Solo la imagen pura, sin barra, sin botones, sin «Escuchado:», sin nada.
    La voz sigue funcionando porque es la misma página y la misma pestaña:
    mostrar() actualiza las dos imágenes a la vez, así que al salir el
-   índice es el mismo y no hay nada que sincronizar. */
+   índice es el mismo y no hay nada que sincronizar.
+   EL VISOR ES UN ESTADO DE LA PÁGINA, NO DEL FULLSCREEN: es un overlay
+   fijo que cubre todo el viewport. El fullscreen solo se pide como extra
+   para esconder la barra del navegador. Al entrar a pantalla dividida
+   Android sale del fullscreen solo, pero el visor SE QUEDA: la imagen
+   llena el espacio disponible (toda la pantalla o la mitad). Por eso NO
+   hay ningún listener de fullscreenchange que cierre el visor. */
 var visorEl = document.getElementById("visor");
 var btnSalirVisorEl = document.getElementById("btnSalirVisor");
 var visorAbierto = false;
+var visorEnHistorial = false;
 var pulsacionLarga = false;
 var temporizadorLargo = null;
 var temporizadorToque = null;
@@ -329,24 +408,40 @@ function esconderSalirVisor(){
   if(temporizadorOcultarSalir){ clearTimeout(temporizadorOcultarSalir); temporizadorOcultarSalir = null; }
 }
 function abrirVisor(){
+  if(visorAbierto) return;
   visorAbierto = true;
+  intentosArranque = 0; /* abrir el visor no debe apagar el escuchar */
   imgVisorEl.src = IMAGENES[actual].src;
   visorEl.classList.add("abierto");
-  if(visorEl.requestFullscreen) visorEl.requestFullscreen();
+  /* El fullscreen solo es un extra para esconder la barra del navegador:
+     si falla (pantalla dividida) el visor igual queda abierto. */
+  try{
+    var p = visorEl.requestFullscreen ? visorEl.requestFullscreen() : null;
+    if(p && p.catch) p.catch(function(){});
+  }catch(e){}
+  /* Empujar un estado al historial para que el botón Atrás de Android
+     cierre el visor en lugar de sacar de la página. */
+  try{ history.pushState({visor:true}, ""); visorEnHistorial = true; }catch(e){}
 }
-function cerrarVisor(){
+function cerrarVisor(desdePopstate){
+  if(!visorAbierto) return;
   visorAbierto = false;
+  intentosArranque = 0; /* cerrar el visor no debe apagar el escuchar */
   visorEl.classList.remove("abierto");
   esconderSalirVisor();
-  if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+  if(document.fullscreenElement && document.exitFullscreen){ try{ document.exitFullscreen(); }catch(e){} }
+  if(!desdePopstate && visorEnHistorial){ visorEnHistorial = false; history.back(); }
+  else { visorEnHistorial = false; }
 }
 document.getElementById("btnVisor").addEventListener("click", abrirVisor);
 btnSalirVisorEl.addEventListener("click", function(e){ e.stopPropagation(); cerrarVisor(); });
-/* El botón Atrás de Android sale del fullscreen de forma nativa: al
-   detectar que ya no hay fullscreen, se cierra el visor y se vuelve a la
-   página normal con la misma imagen. */
-document.addEventListener("fullscreenchange", function(){
-  if(!document.fullscreenElement && visorAbierto) cerrarVisor();
+/* El botón Atrás de Android cierra el visor gracias al estado empujado al
+   historial: en fullscreen, el primer Atrás solo sale del fullscreen (el
+   visor sigue); el siguiente Atrás dispara popstate y cierra el visor.
+   El visor NUNCA se cierra solo por salir del fullscreen, por cambiar el
+   tamaño de la ventana ni por entrar a pantalla dividida. */
+window.addEventListener("popstate", function(){
+  if(visorAbierto) cerrarVisor(true);
 });
 /* Mantener apretado muestra el botón «✕ Salir» durante 5 segundos. */
 function empezarPulsacionLarga(){
