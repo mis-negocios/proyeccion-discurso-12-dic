@@ -15,26 +15,6 @@
   html,body{margin:0;padding:0;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;height:100%;overscroll-behavior:none}
   button{font:inherit}
   #app{position:fixed;inset:0;background:#000;overflow:hidden}
-  #pantalla{position:absolute;inset:0;display:flex;flex-direction:column;background:#000;overflow-y:auto}
-  #barra{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#111;flex-wrap:wrap}
-  #barra .num{font-size:20px;font-weight:bold}
-  #barra .tit{font-size:18px;flex:1;min-width:140px}
-  #escuchando{font-size:15px;color:#8f8}
-  #escuchando.pausa{color:#f88}
-  #escuchando.espera{color:#ffd166}
-  #imagenWrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:220px;background:#000;padding:8px}
-  #imagenWrap img{width:min(100vw,177.78vh);height:min(56.25vw,100%);max-height:100%;object-fit:contain;display:block}
-  #oido{padding:6px 12px;background:#111;color:#ccc;font-size:15px;min-height:30px}
-  #oido b{color:#fff}
-  #filaPrincipal{display:flex;gap:8px;padding:8px 12px;background:#111;align-items:stretch}
-  #filaPrincipal button{background:#222;color:#fff;border:1px solid #555;border-radius:10px;padding:14px 16px;font-size:17px;cursor:pointer}
-  #btnProyectarGrande{flex:1;background:#1a7f37!important;border:2px solid #2ea043!important;font-size:24px!important;font-weight:bold}
-  #controles{display:flex;gap:8px;padding:0 12px 8px;background:#111;align-items:center;flex-wrap:wrap}
-  #controles button{background:#222;color:#fff;border:1px solid #555;border-radius:8px;padding:10px 16px;font-size:16px;cursor:pointer}
-  #controles input{padding:10px;font-size:16px;border-radius:8px;border:1px solid #555;background:#000;color:#fff;flex:1;min-width:160px}
-  #minis{display:flex;gap:6px;padding:8px 12px;background:#111;overflow-x:auto}
-  #minis img{height:54px;width:96px;object-fit:cover;border:2px solid #444;border-radius:4px;cursor:pointer;flex:none}
-  #minis img.sel{border-color:#ffd700}
   #visor{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:20;touch-action:none;user-select:none;-webkit-user-select:none}
   #visor.abierto{display:flex}
   #escenario{width:min(100vw,177.78vh);height:min(56.25vw,100vh);width:min(100dvw,177.78dvh);height:min(56.25dvw,100dvh);aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;background:#000}
@@ -55,7 +35,6 @@
   #btnEmpezar:disabled{opacity:.65;cursor:wait}
   #ayudaEstado{font-size:17px;line-height:1.45;color:#eee;min-height:52px;margin:14px 0 4px}
   #inicio .nota{font-size:15px;line-height:1.45;color:#aaa;margin:8px 0}
-  #btnManual{background:transparent;color:#ccc;border:0;text-decoration:underline;padding:12px;font-size:16px;cursor:pointer}
   @media (max-height:560px){
     #inicio{padding:10px}
     #inicio h1{font-size:24px}
@@ -74,27 +53,6 @@
 </head>
 <body>
 <div id="app">
-  <div id="pantalla">
-    <div id="barra">
-      <span class="num" id="num">1 / 32</span>
-      <span class="tit" id="tit">Proverbios 17:17</span>
-      <span id="escuchando" class="pausa">● Micrófono apagado</span>
-    </div>
-    <div id="imagenWrap"><img id="img" alt="Imagen del discurso"></div>
-    <div id="oido">Escuchado: <b id="oidoTexto">—</b></div>
-    <div id="filaPrincipal">
-      <button id="btnAnt">‹ Anterior</button>
-      <button id="btnProyectarGrande">📺 Proyectar</button>
-      <button id="btnSig">Siguiente ›</button>
-    </div>
-    <div id="controles">
-      <button id="btnEscuchar">🎙 Escuchar</button>
-      <input id="salto" placeholder="Escribe la cita para saltar, p. ej. Juan 17:3">
-      <button id="btnSalto">Ir</button>
-    </div>
-    <div id="minis"></div>
-  </div>
-
   <div id="visor" aria-label="Visor de proyección">
     <div id="escenario"><img id="imgVisor" alt="Imagen del discurso"></div>
   </div>
@@ -110,11 +68,10 @@
         <div class="estado espera" id="estadoEscucha"><b>Escucha</b><span>Sin iniciar</span></div>
         <div class="estado espera" id="estadoPantalla"><b>Pantalla</b><span>Se pondrá horizontal 16:9</span></div>
       </div>
-      <button id="btnEmpezar">Empezar y proyectar</button>
-      <p id="ayudaEstado">Un solo toque pide el micrófono, confirma que está escuchando y abre solo la primera imagen en horizontal.</p>
+      <button id="btnEmpezar">Empezar</button>
+      <p id="ayudaEstado">Al tocar Empezar pide el micrófono, confirma que está escuchando y abre solo la primera imagen en horizontal.</p>
       <p class="nota">En Zoom, este dispositivo debe entrar <b>sin audio</b> para que Chrome pueda usar el micrófono. Déjalo acostado dedicado a compartir pantalla.<br>
       Si la voz falla, toca la izquierda o la derecha de la imagen. Para salir, deja presionada la imagen o usa Atrás.</p>
-      <button id="btnManual">Usar controles manuales</button>
       <p class="nota">Versión práctica · 5 de diciembre</p>
     </div>
   </div>
@@ -244,21 +201,13 @@ function etiquetaIlustracion(i){
 }
 
 /* ---------- mostrar imagen ---------- */
-var imgEl = document.getElementById("img");
 var imgVisorEl = document.getElementById("imgVisor");
 var imgInicioEl = document.getElementById("imgInicio");
-var numEl = document.getElementById("num");
-var titEl = document.getElementById("tit");
-var minisEl = document.getElementById("minis");
 var appEl = document.getElementById("app");
 var inicioEl = document.getElementById("inicio");
 var visorEl = document.getElementById("visor");
 var escenarioEl = document.getElementById("escenario");
 var btnEmpezarEl = document.getElementById("btnEmpezar");
-var btnProyectarEl = document.getElementById("btnProyectarGrande");
-var btnEscucharEl = document.getElementById("btnEscuchar");
-var estadoEl = document.getElementById("escuchando");
-var oidoEl = document.getElementById("oidoTexto");
 var ayudaEl = document.getElementById("ayudaEstado");
 
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -278,48 +227,18 @@ var wakeLock = null;
 var ultimoObjetivoVoz = -2;
 var ultimoObjetivoVozEn = 0;
 
-IMAGENES.forEach(function(im, i){
-  var m = document.createElement("img");
-  m.src = im.src; m.alt = im.titulo; m.title = (i+1) + " - " + im.titulo;
-  m.addEventListener("click", function(){ mostrar(i); });
-  minisEl.appendChild(m);
-});
 function mostrar(i){
   if(i < 0) i = 0;
   if(i >= IMAGENES.length) i = IMAGENES.length - 1;
   actual = i;
-  imgEl.src = IMAGENES[i].src;
   imgVisorEl.src = IMAGENES[i].src;
   imgInicioEl.src = IMAGENES[i].src;
-  numEl.textContent = (i+1) + " / " + IMAGENES.length;
-  titEl.textContent = IMAGENES[i].titulo;
-  var minis = minisEl.children;
-  for(var k = 0; k < minis.length; k++){ minis[k].className = (k === i) ? "sel" : ""; }
-  if(minis[i]) minis[i].scrollIntoView({behavior:"smooth", inline:"center", block:"nearest"});
   ultimoCambio = Date.now();
 }
-document.getElementById("btnAnt").addEventListener("click", function(){ mostrar(actual - 1); });
-document.getElementById("btnSig").addEventListener("click", function(){ mostrar(actual + 1); });
 document.addEventListener("keydown", function(e){
   if(e.key === "ArrowRight") mostrar(actual + 1);
   if(e.key === "ArrowLeft") mostrar(actual - 1);
   if(e.key === "Escape" && proyectando) salirVisor(false);
-});
-function irPorTexto(t){
-  var il = buscarIlustracion(t);
-  if(il >= 0){ mostrar(il); return true; }
-  var r = buscarEnTexto(t);
-  if(typeof r === "number" && r >= 0){ mostrar(r); return true; }
-  if(r === "siguiente"){ mostrar(actual + 1); return true; }
-  if(r === "anterior"){ mostrar(actual - 1); return true; }
-  return false;
-}
-document.getElementById("btnSalto").addEventListener("click", function(){
-  var t = document.getElementById("salto").value;
-  if(!irPorTexto(t)) oidoEl.textContent = "No encontré esa cita: " + t;
-});
-document.getElementById("salto").addEventListener("keydown", function(e){
-  if(e.key === "Enter"){ document.getElementById("btnSalto").click(); }
 });
 
 /* ---------- estado claro antes de proyectar ---------- */
@@ -330,20 +249,8 @@ function ponerEstadoCaja(id, clase, texto){
 }
 function ponerAyuda(texto){ ayudaEl.textContent = texto; }
 function ponerEstadoGeneral(){
-  if(reconociendo){
-    estadoEl.textContent = "● Escuchando…";
-    estadoEl.className = "";
-  } else if(escuchando){
-    estadoEl.textContent = "● Reconectando escucha…";
-    estadoEl.className = "espera";
-  } else {
-    estadoEl.textContent = "● Micrófono apagado";
-    estadoEl.className = "pausa";
-  }
-  btnEscucharEl.textContent = escuchando ? "⏸ Pausar escucha" : "🎙 Escuchar";
   btnEmpezarEl.disabled = esperandoConfirmacion;
-  btnEmpezarEl.textContent = esperandoConfirmacion ? "Confirmando micrófono…" :
-    (sesionIniciada ? "Volver a proyectar" : "Empezar y proyectar");
+  btnEmpezarEl.textContent = "Empezar";
 }
 function actualizarEstadoPantalla(){
   if(window.innerWidth >= window.innerHeight){
@@ -358,8 +265,7 @@ function actualizarPermiso(estado){
   } else if(estado === "denied"){
     ponerEstadoCaja("estadoMicrofono", "error", "Permiso bloqueado");
     if(!escuchando && !esperandoConfirmacion){
-      ponerAyuda("Chrome tiene bloqueado el micrófono. Toca el candado de la barra de direcciones, entra a Permisos y permite el micrófono. Después toca Intentar de nuevo.");
-      btnEmpezarEl.textContent = "Intentar de nuevo";
+      ponerAyuda("Chrome tiene bloqueado el micrófono. Toca el candado de la barra de direcciones, entra a Permisos y permite el micrófono. Después toca Empezar otra vez.");
     }
   } else {
     ponerEstadoCaja("estadoMicrofono", "espera", "Permiso pendiente");
@@ -369,9 +275,9 @@ function revisarPermisoMicrofono(){
   if(!SR){
     ponerEstadoCaja("estadoMicrofono", "error", "No compatible");
     ponerEstadoCaja("estadoEscucha", "error", "Abre la página en Chrome");
-    ponerAyuda("Este navegador no tiene reconocimiento de voz. Abre esta misma liga en Chrome; mientras tanto puedes usar los controles manuales.");
+    ponerAyuda("Este navegador no tiene reconocimiento de voz. Abre esta misma liga en Chrome; ");
     btnEmpezarEl.disabled = true;
-    btnEmpezarEl.textContent = "La voz necesita Chrome";
+    btnEmpezarEl.textContent = "Empezar";
     return;
   }
   if(navigator.permissions && navigator.permissions.query){
@@ -459,7 +365,8 @@ function salirVisor(desdePopstate){
   proyectando = false;
   esperandoConfirmacion = false;
   visorEl.classList.remove("abierto");
-  inicioEl.classList.add("oculto");
+  inicioEl.classList.remove("oculto");
+  detenerEscucha();
   salirPantallaCompleta();
   soltarWakeLock();
   if(!desdePopstate && visorEnHistorial){
@@ -575,9 +482,9 @@ function falloFatal(estadoMicrofono, textoMicrofono, textoEscucha, ayuda){
   ponerEstadoCaja("estadoEscucha", "error", textoEscucha);
   ponerAyuda(ayuda);
   btnEmpezarEl.disabled = false;
-  btnEmpezarEl.textContent = "Intentar de nuevo";
+  btnEmpezarEl.textContent = "Empezar";
   ponerEstadoGeneral();
-  btnEmpezarEl.textContent = "Intentar de nuevo";
+  btnEmpezarEl.textContent = "Empezar";
 }
 function procesarAlternativas(resultado){
   var objetivo = -1;
@@ -591,14 +498,12 @@ function procesarAlternativas(resultado){
     if(typeof r === "number" && r >= 0){ objetivo = r; dicho = texto; break; }
     if((r === "siguiente" || r === "anterior") && !accion) accion = r;
   }
-  oidoEl.textContent = dicho;
   if(objetivo >= 0){
     var ahora = Date.now();
     var repetido = objetivo === ultimoObjetivoVoz && ahora - ultimoObjetivoVozEn < 1500;
     if(objetivo !== actual && !repetido) mostrar(objetivo);
     ultimoObjetivoVoz = objetivo;
     ultimoObjetivoVozEn = ahora;
-    oidoEl.textContent = dicho + " → " + IMAGENES[objetivo].titulo + " (" + (objetivo + 1) + ")";
     return;
   }
   if(resultado.isFinal && accion === "siguiente") mostrar(actual + 1);
@@ -608,7 +513,7 @@ function arrancarReconocimiento(){
   if(!escuchando || reconociendo || arrancando || document.hidden) return;
   if(!SR){
     falloFatal("error", "No compatible", "Abre la página en Chrome",
-      "Este navegador no tiene reconocimiento de voz. Abre esta misma liga en Chrome; mientras tanto puedes usar los controles manuales.");
+      "Este navegador no tiene reconocimiento de voz. Abre esta misma liga en Chrome; ");
     return;
   }
   cancelarReinicio();
@@ -648,7 +553,7 @@ function arrancarReconocimiento(){
     ultimoError = ev.error || "";
     if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
       falloFatal("error", "Permiso bloqueado", "No puede escuchar",
-        "Chrome no dejó usar el micrófono. Permítelo en el candado de la barra de direcciones y revisa que Zoom esté sin audio en este dispositivo. Después toca Intentar de nuevo.");
+        "Chrome no dejó usar el micrófono. Permítelo en el candado de la barra de direcciones y revisa que Zoom esté sin audio en este dispositivo. Después toca Empezar otra vez.");
       return;
     }
     if(ev.error === "audio-capture"){
@@ -671,7 +576,7 @@ function arrancarReconocimiento(){
       falloFatal(microfonoConfirmado ? "ok" : "espera",
         microfonoConfirmado ? "Permiso concedido" : "Sin confirmar",
         "No se pudo mantener la escucha",
-        "La escucha se cortó varias veces. Revisa internet, permite el micrófono y entra a Zoom sin audio en este dispositivo. Después toca Intentar de nuevo.");
+        "La escucha se cortó varias veces. Revisa internet, permite el micrófono y entra a Zoom sin audio en este dispositivo. Después toca Empezar otra vez.");
       return;
     }
     ponerEstadoGeneral();
@@ -690,7 +595,7 @@ function arrancarReconocimiento(){
     fallosSeguidos++;
     if(fallosSeguidos >= 8){
       falloFatal("espera", "Sin confirmar", "No pudo arrancar",
-        "No pudo arrancar el micrófono. Permítelo en Chrome, entra a Zoom sin audio en este dispositivo y toca Intentar de nuevo.");
+        "No pudo arrancar el micrófono. Permítelo en Chrome, entra a Zoom sin audio en este dispositivo y toca Empezar otra vez.");
     } else {
       programarReinicio();
     }
@@ -730,7 +635,7 @@ function empezarYProyectar(){
   temporizadorConfirmacion = setTimeout(function(){
     if(esperandoConfirmacion && !microfonoConfirmado){
       falloFatal("espera", "Sin confirmar", "No confirmó la escucha",
-        "No pude confirmar el micrófono. Permítelo en Chrome, revisa internet y entra a Zoom sin audio en este dispositivo. Después toca Intentar de nuevo.");
+        "No pude confirmar el micrófono. Permítelo en Chrome, revisa internet y entra a Zoom sin audio en este dispositivo. Después toca Empezar otra vez.");
     }
   }, 12000);
   if(reconociendo){
@@ -743,32 +648,6 @@ function empezarYProyectar(){
   }
 }
 btnEmpezarEl.addEventListener("click", empezarYProyectar);
-btnProyectarEl.addEventListener("click", empezarYProyectar);
-btnEscucharEl.addEventListener("click", function(){
-  if(escuchando){
-    detenerEscucha();
-  } else {
-    escuchando = true;
-    fallosSeguidos = 0;
-    ponerEstadoCaja("estadoEscucha", "espera", "Confirmando");
-    arrancarReconocimiento();
-    ponerEstadoGeneral();
-  }
-});
-document.getElementById("btnManual").addEventListener("click", function(){
-  if(esperandoConfirmacion && !sesionIniciada) detenerEscucha();
-  esperandoConfirmacion = false;
-  proyectando = false;
-  visorEl.classList.remove("abierto");
-  inicioEl.classList.add("oculto");
-  salirPantallaCompleta();
-  soltarWakeLock();
-  if(visorEnHistorial){
-    visorEnHistorial = false;
-    history.back();
-  }
-  ponerEstadoGeneral();
-});
 document.addEventListener("visibilitychange", function(){
   if(document.hidden) return;
   if((proyectando || esperandoConfirmacion) && !wakeLock) pedirWakeLock();
